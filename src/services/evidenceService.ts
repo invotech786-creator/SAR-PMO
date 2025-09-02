@@ -121,7 +121,9 @@ export const fetchEvidenceCategoriesSubcategories = async (): Promise<IEvidenceO
 }
 
 // Add new evidence category
-export const addEvidenceCategory = async (requestData: IAddEvidenceCategoryRequest): Promise<boolean> => {
+export const addEvidenceCategory = async (
+  requestData: IAddEvidenceCategoryRequest
+): Promise<{ success: boolean; errorMessage?: string }> => {
   try {
     // Prepare the request body - only include fields that have actual values
     const requestBody: any = {
@@ -148,20 +150,21 @@ export const addEvidenceCategory = async (requestData: IAddEvidenceCategoryReque
     const response: any = await Network.post(Urls.evidenceCategoriesAddCategory, requestBody)
 
     if (!response.ok) {
-      console.error('Error adding evidence category:', response.data?.message || 'Unknown error')
-      return false
+      const errorMessage = response.data?.message || 'Unknown error'
+      console.error('Error adding evidence category:', errorMessage)
+      return { success: false, errorMessage }
     }
 
     const data = response.data as IAddEvidenceCategoryResponse
 
     if (data.success) {
-      return true
+      return { success: true }
     }
 
-    return false
+    return { success: false, errorMessage: data.message || 'Failed to add evidence category' }
   } catch (error) {
     console.error('Error adding evidence category:', error)
-    return false
+    return { success: false, errorMessage: 'Network error occurred' }
   }
 }
 

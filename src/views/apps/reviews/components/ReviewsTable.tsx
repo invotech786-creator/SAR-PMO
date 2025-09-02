@@ -17,11 +17,6 @@ import {
   Alert,
   IconButton,
   Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
   InputAdornment,
   TablePagination
 } from '@mui/material'
@@ -41,6 +36,7 @@ import {
   deleteEvidenceCategory
 } from 'src/services/evidenceService'
 import { useTranslation } from 'react-i18next'
+import ConfirmationModal from 'src/components/ConfirmationModal'
 
 // Helper function to get status color
 const getStatusColor = (status: string) => {
@@ -120,16 +116,16 @@ const getLocaleName = (row: ReviewTableRow, language: string) => {
 // Helper function to get locale-aware reviewer name
 const getReviewerName = (reviewer: any, language: string): string => {
   if (!reviewer) return '-'
-  
+
   if (typeof reviewer === 'string') return reviewer
-  
+
   if (typeof reviewer === 'object') {
     if (language === 'ar') {
       return reviewer.nameAr || reviewer.nameEn || reviewer.name || '-'
     }
     return reviewer.nameEn || reviewer.nameAr || reviewer.name || '-'
   }
-  
+
   return '-'
 }
 
@@ -142,7 +138,7 @@ export default React.memo(function ReviewsTable() {
   const [showAddReviewModal, setShowAddReviewModal] = useState(false)
   const [showEvidenceDetailsModal, setShowEvidenceDetailsModal] = useState(false)
   const [selectedEvidence, setSelectedEvidence] = useState<ReviewTableRow | null>(null)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<ReviewTableRow | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
@@ -159,7 +155,7 @@ export default React.memo(function ReviewsTable() {
   const canUpdateReview = hasPermission('review-management', 'update-evidence')
   const canDeleteReview = hasPermission('review-management', 'delete-evidence')
   const canUpdateReviewStatus = hasPermission('review-management', 'update-evidence-status')
-  
+
   // Permission checks for categories/subcategories (organizational structure)
   const canViewCategories = hasPermission('review-management', 'view')
   const canUpdateCategories = hasPermission('review-management', 'update')
@@ -204,33 +200,39 @@ export default React.memo(function ReviewsTable() {
     setSelectedEvidence(null)
   }, [])
 
-  const handleEditClick = useCallback((event: React.MouseEvent, item: ReviewTableRow) => {
-    event.stopPropagation()
-    
-    // Check permissions based on item type
-    if (item.type === 'evidence') {
-      if (!canUpdateReview) return
-    } else {
-      if (!canUpdateCategories) return
-    }
-    
-    setItemToEdit(item)
-    setShowEditModal(true)
-  }, [canUpdateReview, canUpdateCategories])
+  const handleEditClick = useCallback(
+    (event: React.MouseEvent, item: ReviewTableRow) => {
+      event.stopPropagation()
 
-  const handleDeleteClick = useCallback((event: React.MouseEvent, item: ReviewTableRow) => {
-    event.stopPropagation()
-    
-    // Check permissions based on item type
-    if (item.type === 'evidence') {
-      if (!canDeleteReview) return
-    } else {
-      if (!canUpdateCategories) return
-    }
-    
-    setItemToDelete(item)
-    setDeleteConfirmOpen(true)
-  }, [canDeleteReview, canUpdateCategories])
+      // Check permissions based on item type
+      if (item.type === 'evidence') {
+        if (!canUpdateReview) return
+      } else {
+        if (!canUpdateCategories) return
+      }
+
+      setItemToEdit(item)
+      setShowEditModal(true)
+    },
+    [canUpdateReview, canUpdateCategories]
+  )
+
+  const handleDeleteClick = useCallback(
+    (event: React.MouseEvent, item: ReviewTableRow) => {
+      event.stopPropagation()
+
+      // Check permissions based on item type
+      if (item.type === 'evidence') {
+        if (!canDeleteReview) return
+      } else {
+        if (!canUpdateCategories) return
+      }
+
+      setItemToDelete(item)
+      setShowDeleteModal(true)
+    },
+    [canDeleteReview, canUpdateCategories]
+  )
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!itemToDelete || !selectedProject?._id) return
@@ -248,7 +250,7 @@ export default React.memo(function ReviewsTable() {
       if (success) {
         // Refresh the data
         await fetchEvidenceCategories()
-        setDeleteConfirmOpen(false)
+        setShowDeleteModal(false)
         setItemToDelete(null)
       } else {
         console.error('Failed to delete item')
@@ -261,7 +263,7 @@ export default React.memo(function ReviewsTable() {
   }, [itemToDelete, selectedProject, fetchEvidenceCategories])
 
   const handleDeleteCancel = useCallback(() => {
-    setDeleteConfirmOpen(false)
+    setShowDeleteModal(false)
     setItemToDelete(null)
   }, [])
 
@@ -312,7 +314,7 @@ export default React.memo(function ReviewsTable() {
     return tableRows.filter(row => {
       // Always include if it matches the search
       const matchesSearch =
-        getLocaleName(row, i18n.language).toLowerCase().includes(search.toLowerCase()) || 
+        getLocaleName(row, i18n.language).toLowerCase().includes(search.toLowerCase()) ||
         row.refNo.toLowerCase().includes(search.toLowerCase()) ||
         (row.titleAr && row.titleAr.includes(search)) ||
         (row.titleEn && row.titleEn.toLowerCase().includes(search.toLowerCase()))
@@ -424,9 +426,7 @@ export default React.memo(function ReviewsTable() {
   if (!canViewReview && !canViewCategories) {
     return (
       <Box sx={{ p: 3, textAlign: 'center' }}>
-        <Alert severity='error'>
-          {t('You do not have permission to view reviews')}
-        </Alert>
+        <Alert severity='error'>{t('You do not have permission to view reviews')}</Alert>
       </Box>
     )
   }
@@ -452,8 +452,8 @@ export default React.memo(function ReviewsTable() {
           placeholder={t('Search in reviews')}
           value={search}
           onChange={handleSearchChange}
-          sx={{ 
-            mr: 2, 
+          sx={{
+            mr: 2,
             width: 250,
             '& .MuiOutlinedInput-input': {
               textOverflow: 'ellipsis',
@@ -474,7 +474,13 @@ export default React.memo(function ReviewsTable() {
           }}
         />
         {canCreateReview && (
-          <Button variant='contained' color='primary' onClick={handleOpenAddReviewModal} disabled={!selectedProject} startIcon={<AddIcon />}>
+          <Button
+            variant='contained'
+            color='primary'
+            onClick={handleOpenAddReviewModal}
+            disabled={!selectedProject}
+            startIcon={<AddIcon />}
+          >
             {t('Add Review')}
           </Button>
         )}
@@ -497,10 +503,9 @@ export default React.memo(function ReviewsTable() {
         >
           {t('Viewing reviews for project:')}{' '}
           <strong>
-            {i18n.language === 'ar' 
-              ? (selectedProject.nameAr || selectedProject.nameEn || '')
-              : (selectedProject.nameEn || selectedProject.nameAr || '')
-            }
+            {i18n.language === 'ar'
+              ? selectedProject.nameAr || selectedProject.nameEn || ''
+              : selectedProject.nameEn || selectedProject.nameAr || ''}
           </strong>
         </Alert>
       )}
@@ -540,7 +545,7 @@ export default React.memo(function ReviewsTable() {
               {paginatedData.length === 0 ? (
                 <TableRow>
                   {/* match the number of columns in your TableHead */}
-                  <TableCell colSpan={(canUpdateReview || canDeleteReview || canUpdateCategories) ? 8 : 7}>
+                  <TableCell colSpan={canUpdateReview || canDeleteReview || canUpdateCategories ? 8 : 7}>
                     <Box sx={{ py: 6, textAlign: 'center' }}>
                       <Typography color='text.secondary'>{t('No records found')}</Typography>
                     </Box>
@@ -640,14 +645,16 @@ export default React.memo(function ReviewsTable() {
                     {(canUpdateReview || canDeleteReview || canUpdateCategories) && (
                       <TableCell align='center'>
                         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-                          {((row.type === 'evidence' && canUpdateReview) || (row.type !== 'evidence' && canUpdateCategories)) && (
+                          {((row.type === 'evidence' && canUpdateReview) ||
+                            (row.type !== 'evidence' && canUpdateCategories)) && (
                             <Tooltip title={t('Edit')}>
                               <IconButton size='small' onClick={e => handleEditClick(e, row)} color='primary'>
                                 <Edit fontSize='small' />
                               </IconButton>
                             </Tooltip>
                           )}
-                          {((row.type === 'evidence' && canDeleteReview) || (row.type !== 'evidence' && canUpdateCategories)) && (
+                          {((row.type === 'evidence' && canDeleteReview) ||
+                            (row.type !== 'evidence' && canUpdateCategories)) && (
                             <Tooltip title={t('Delete')}>
                               <IconButton size='small' onClick={e => handleDeleteClick(e, row)} color='error'>
                                 <Delete fontSize='small' />
@@ -671,7 +678,9 @@ export default React.memo(function ReviewsTable() {
             onPageChange={handleChangePage}
             onRowsPerPageChange={handleChangeRowsPerPage}
             labelRowsPerPage={t('Rows per page:')}
-            labelDisplayedRows={({ from, to, count }) => `${from}-${to} ${t('of')} ${count !== -1 ? count : `${t('more than')} ${to}`}`}
+            labelDisplayedRows={({ from, to, count }) =>
+              `${from}-${to} ${t('of')} ${count !== -1 ? count : `${t('more than')} ${to}`}`
+            }
           />
         </TableContainer>
       )}
@@ -691,32 +700,23 @@ export default React.memo(function ReviewsTable() {
         onSuccess={handleEditSuccess}
       />
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteConfirmOpen}
-        onClose={handleDeleteCancel}
-        aria-labelledby='delete-dialog-title'
-        aria-describedby='delete-dialog-description'
-      >
-        <DialogTitle id='delete-dialog-title'>{t('Confirm Delete')}</DialogTitle>
-        <DialogContent>
-          <DialogContentText id='delete-dialog-description'>
-            {t('Are you sure you want to delete')} "{itemToDelete ? getLocaleName(itemToDelete, i18n.language) : ''}"? {t('This action cannot be undone.')}
-            {itemToDelete?.type === 'category' &&
-              ` ${t('Deleting a category will also delete all its subcategories and evidences.')}`}
-            {itemToDelete?.type === 'subcategory' &&
-              ` ${t('Deleting a subcategory will also delete all its evidences.')}`}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} disabled={actionLoading}>
-            {t('Cancel')}
-          </Button>
-          <Button onClick={handleDeleteConfirm} color='error' variant='contained' disabled={actionLoading}>
-            {actionLoading ? t('Deleting...') : t('Delete')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
+        open={showDeleteModal}
+        toggle={handleDeleteCancel}
+        mode={t('Confirm Delete')}
+        description={`${t('Are you sure you want to delete')} "${
+          itemToDelete ? getLocaleName(itemToDelete, i18n.language) : ''
+        }"? ${t('This action cannot be undone.')}${
+          itemToDelete?.type === 'category'
+            ? ` ${t('Deleting a category will also delete all its subcategories and evidences.')}`
+            : itemToDelete?.type === 'subcategory'
+            ? ` ${t('Deleting a subcategory will also delete all its evidences.')}`
+            : ''
+        }`}
+        btnName={actionLoading ? t('Deleting...') : t('Delete')}
+        onClick={handleDeleteConfirm}
+      />
     </Box>
   )
 })

@@ -119,6 +119,52 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
     }
   }
 
+  // Helper function to translate SAR response status
+  const getSarStatusText = (status: string) => {
+    switch (status) {
+      case 'open':
+        return t('Open')
+      case 'closed':
+        return t('Closed')
+      default:
+        return status
+    }
+  }
+
+  // Helper function to format date with locale support
+  const formatDate = (dateString: string | null | undefined, locale: string): string => {
+    if (!dateString) return '-'
+    try {
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
+      return date.toLocaleDateString(locale === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      })
+    } catch {
+      return '-'
+    }
+  }
+
+  // Helper function to format date with time for locale support
+  const formatDateTime = (dateString: string | null | undefined, locale: string): string => {
+    if (!dateString) return '-'
+    try {
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
+      return date.toLocaleString(locale === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      })
+    } catch {
+      return '-'
+    }
+  }
+
   // Fetch evidence details when modal opens
   useEffect(() => {
     if (open && evidence && selectedProject?._id) {
@@ -296,7 +342,12 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                 if (evidence?.id) {
                   const printUrl = new URL(`/evidence/print/${evidence.id}`, window.location.origin)
                   printUrl.searchParams.set('refNo', evidence.refNo || '1.2.4')
-                  printUrl.searchParams.set('name', i18n.language === 'ar' ? (evidence.titleAr || evidence.titleEn || evidence.name || t('Evidence Details')) : (evidence.titleEn || evidence.titleAr || evidence.name || t('Evidence Details')))
+                  printUrl.searchParams.set(
+                    'name',
+                    i18n.language === 'ar'
+                      ? evidence.titleAr || evidence.titleEn || evidence.name || t('Evidence Details')
+                      : evidence.titleEn || evidence.titleAr || evidence.name || t('Evidence Details')
+                  )
                   window.open(printUrl.toString(), '_blank')
                 }
               }}
@@ -328,7 +379,11 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
           {/* Right side - Close button */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant='body1' color='text.secondary' sx={{ fontWeight: 'medium' }}>
-              {evidence.refNo} ({i18n.language === 'ar' ? (evidence.titleAr || evidence.titleEn || evidence.name) : (evidence.titleEn || evidence.titleAr || evidence.name)})
+              {evidence.refNo} (
+              {i18n.language === 'ar'
+                ? evidence.titleAr || evidence.titleEn || evidence.name
+                : evidence.titleEn || evidence.titleAr || evidence.name}
+              )
             </Typography>
             <IconButton onClick={onClose} size='medium' sx={{ color: 'text.secondary' }}>
               <CloseIcon />
@@ -412,22 +467,17 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                             title={
                               <Box sx={{ p: 1 }}>
                                 <Typography variant='body2' sx={{ color: 'white', fontWeight: '600', mb: 0.5 }}>
-                                  {evidenceData.evidenceDetails.statusUpdatedAt
-                                    ? new Date(evidenceData.evidenceDetails.statusUpdatedAt).toLocaleString('en-GB', {
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                        day: '2-digit',
-                                        month: '2-digit',
-                                        year: 'numeric'
-                                      })
-                                    : t('N/A')}{' '}
+                                  {formatDateTime(evidenceData.evidenceDetails.statusUpdatedAt, i18n.language)}{' '}
                                   {t('Update')}
                                 </Typography>
                                 <Typography variant='body2' sx={{ color: 'white', fontWeight: '500' }}>
-                                  {i18n.language === 'ar' 
-                                    ? (evidenceData.evidenceDetails.statusUpdatedBy?.nameAr || evidenceData.evidenceDetails.statusUpdatedBy?.nameEn || t('Super Administrator'))
-                                    : (evidenceData.evidenceDetails.statusUpdatedBy?.nameEn || evidenceData.evidenceDetails.statusUpdatedBy?.nameAr || t('Super Administrator'))
-                                  }{' '}
+                                  {i18n.language === 'ar'
+                                    ? evidenceData.evidenceDetails.statusUpdatedBy?.nameAr ||
+                                      evidenceData.evidenceDetails.statusUpdatedBy?.nameEn ||
+                                      t('Super Administrator')
+                                    : evidenceData.evidenceDetails.statusUpdatedBy?.nameEn ||
+                                      evidenceData.evidenceDetails.statusUpdatedBy?.nameAr ||
+                                      t('Super Administrator')}{' '}
                                   {t('by')}
                                 </Typography>
                               </Box>
@@ -470,15 +520,16 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, ml: 'auto' }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25 }}>
                           <Typography variant='body2' sx={{ fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>
-                            {i18n.language === 'ar' 
-                              ? (evidenceData.evidenceDetails?.statusUpdatedBy?.nameAr || evidenceData.evidenceDetails?.statusUpdatedBy?.nameEn || t('Super Administrator'))
-                              : (evidenceData.evidenceDetails?.statusUpdatedBy?.nameEn || evidenceData.evidenceDetails?.statusUpdatedBy?.nameAr || t('Super Administrator'))
-                            }
+                            {i18n.language === 'ar'
+                              ? evidenceData.evidenceDetails?.statusUpdatedBy?.nameAr ||
+                                evidenceData.evidenceDetails?.statusUpdatedBy?.nameEn ||
+                                t('Super Administrator')
+                              : evidenceData.evidenceDetails?.statusUpdatedBy?.nameEn ||
+                                evidenceData.evidenceDetails?.statusUpdatedBy?.nameAr ||
+                                t('Super Administrator')}
                           </Typography>
                           <Typography variant='caption' sx={{ fontSize: '0.75rem', color: '#666', fontWeight: '500' }}>
-                            {evidenceData.evidenceDetails?.statusUpdatedAt
-                              ? new Date(evidenceData.evidenceDetails?.statusUpdatedAt).toLocaleDateString('en-GB')
-                              : '11/08/2025'}
+                            {formatDate(evidenceData.evidenceDetails?.statusUpdatedAt, i18n.language)}
                           </Typography>
                         </Box>
                         <Box sx={{ ml: 2 }}>
@@ -497,19 +548,23 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                     {/* Response content */}
                     <Box sx={{ p: 3, backgroundColor: '#f8f9fa' }}>
                       {/* Display response based on current locale */}
-                      {i18n.language === 'ar' ? (
-                        evidenceData.reviewApplierDetails[0].reviewDetails.responseAr && (
-                          <Typography variant='body1' sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.9rem', color: '#333' }}>
-                            {evidenceData.reviewApplierDetails[0].reviewDetails.responseAr}
-                          </Typography>
-                        )
-                      ) : (
-                        evidenceData.reviewApplierDetails[0].reviewDetails.responseEn && (
-                          <Typography variant='body1' sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.9rem', color: '#333' }}>
-                            {evidenceData.reviewApplierDetails[0].reviewDetails.responseEn}
-                          </Typography>
-                        )
-                      )}
+                      {i18n.language === 'ar'
+                        ? evidenceData.reviewApplierDetails[0].reviewDetails.responseAr && (
+                            <Typography
+                              variant='body1'
+                              sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.9rem', color: '#333' }}
+                            >
+                              {evidenceData.reviewApplierDetails[0].reviewDetails.responseAr}
+                            </Typography>
+                          )
+                        : evidenceData.reviewApplierDetails[0].reviewDetails.responseEn && (
+                            <Typography
+                              variant='body1'
+                              sx={{ lineHeight: 1.6, mb: 2, fontSize: '0.9rem', color: '#333' }}
+                            >
+                              {evidenceData.reviewApplierDetails[0].reviewDetails.responseEn}
+                            </Typography>
+                          )}
 
                       {/* Created info */}
                       {/* <Typography
@@ -660,24 +715,16 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
                           <Typography variant='body2' sx={{ fontWeight: 'medium' }}>
-                            {i18n.language === 'ar' 
-                              ? (evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameAr || evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameEn || t('Unknown User'))
-                              : (evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameEn || evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameAr || t('Unknown User'))
-                            }
+                            {i18n.language === 'ar'
+                              ? evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameAr ||
+                                evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameEn ||
+                                t('Unknown User')
+                              : evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameEn ||
+                                evidenceData.reviewResponderDetails[0].notes[0]?.createdBy?.nameAr ||
+                                t('Unknown User')}
                           </Typography>
                           <Typography variant='caption' color='text.secondary'>
-                            {evidenceData.reviewResponderDetails[0].notes[0]?.createdAt
-                              ? new Date(evidenceData.reviewResponderDetails[0].notes[0].createdAt).toLocaleString(
-                                  'en-GB',
-                                  {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric'
-                                  }
-                                )
-                              : 'N/A'}
+                            {formatDateTime(evidenceData.reviewResponderDetails[0].notes[0]?.createdAt, i18n.language)}
                           </Typography>
                         </Box>
                         <Box sx={{ ml: 2 }}>
@@ -767,26 +814,20 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                               fontSize: '0.7rem'
                             }}
                           >
-                            {note.status}
+                            {getSarStatusText(note.status)}
                           </Button>
                         </Box>
 
                         {/* the date */}
                         <Typography variant='body2' sx={{ textAlign: 'center', fontSize: '0.8rem' }}>
-                          {note.responseAt
-                            ? new Date(note.responseAt)
-                                .toLocaleDateString('en-GB', {
-                                  year: 'numeric',
-                                  month: '2-digit',
-                                  day: '2-digit'
-                                })
-                                .replace(/\//g, '/')
-                            : ''}
+                          {formatDate(note.responseAt, i18n.language)}
                         </Typography>
 
                         {/* Response from Al-Yamamah */}
                         <Typography variant='body2' sx={{ textAlign: 'center', fontSize: '0.8rem' }}>
-                          {i18n.language === 'ar' ? (note.responseAr || note.responseEn || '') : (note.responseEn || note.responseAr || '')}
+                          {i18n.language === 'ar'
+                            ? note.responseAr || note.responseEn || ''
+                            : note.responseEn || note.responseAr || ''}
                         </Typography>
 
                         {/* Version number */}
@@ -796,20 +837,14 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
 
                         {/* the date (second date column) */}
                         <Typography variant='body2' sx={{ textAlign: 'center', fontSize: '0.8rem' }}>
-                          {note.updatedAt
-                            ? new Date(note.updatedAt)
-                                .toLocaleDateString('en-GB', {
-                                  month: '2-digit',
-                                  day: '2-digit',
-                                  year: 'numeric'
-                                })
-                                .replace(/\//g, '/')
-                            : ''}
+                          {formatDate(note.updatedAt, i18n.language)}
                         </Typography>
 
                         {/* Comment */}
                         <Typography variant='body2' sx={{ textAlign: 'center', fontSize: '0.8rem' }}>
-                          {i18n.language === 'ar' ? (note.contentAr || note.contentEn || '') : (note.contentEn || note.contentAr || '')}
+                          {i18n.language === 'ar'
+                            ? note.contentAr || note.contentEn || ''
+                            : note.contentEn || note.contentAr || ''}
                         </Typography>
 
                         {/* Page number */}
@@ -1019,10 +1054,7 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
                   )
                   const latest = sortedAttachments[0]
-                  return (
-                    latest?.originalName ||
-                    `${t('Uploaded on')} ${new Date(latest?.createdAt).toLocaleDateString('en-GB')}`
-                  )
+                  return latest?.originalName || `${t('Uploaded on')} ${formatDate(latest?.createdAt, i18n.language)}`
                 })()}
               </Typography>
             )}
@@ -1093,14 +1125,13 @@ const EvidenceDetailsModal: React.FC<Props> = ({ open, onClose, evidence }) => {
                     </Box>
 
                     <Typography variant='body2' sx={{ textAlign: 'center', color: '#000' }}>
-                      {new Date(attachment.createdAt).toLocaleDateString('en-GB')}
+                      {formatDate(attachment.createdAt, i18n.language)}
                     </Typography>
 
                     <Typography variant='body2' sx={{ textAlign: 'center', color: '#000' }}>
-                      {i18n.language === 'ar' 
-                        ? (attachment.createdBy?.nameAr || attachment.createdBy?.nameEn || t('Unknown'))
-                        : (attachment.createdBy?.nameEn || attachment.createdBy?.nameAr || t('Unknown'))
-                      }
+                      {i18n.language === 'ar'
+                        ? attachment.createdBy?.nameAr || attachment.createdBy?.nameEn || t('Unknown')
+                        : attachment.createdBy?.nameEn || attachment.createdBy?.nameAr || t('Unknown')}
                     </Typography>
 
                     <Typography variant='body2' sx={{ textAlign: 'center', color: '#000' }}>

@@ -69,17 +69,21 @@ const AddReviewModal: React.FC<Props> = ({ open, toggle, onSuccess }) => {
     }
   }, [selectedProject, open])
 
-  const validationSchema = useMemo(() => yup.object().shape({
-    title: yup.string().required(t('Arabic title is required')),
-    titleEn: yup.string().required(t('English title is required')),
-    referenceNo: yup.string().optional(),
-    evidenceId: yup.string().when('type', {
-      is: (type: string) => type === 'evidence',
-      then: () => yup.string().required(t('Parent evidence/category is required when creating evidence')),
-      otherwise: () => yup.string().optional()
-    }),
-    type: yup.string().required(t('Please select whether this is an evidence or category'))
-  }), [t])
+  const validationSchema = useMemo(
+    () =>
+      yup.object().shape({
+        title: yup.string().required(t('Arabic title is required')),
+        titleEn: yup.string().required(t('English title is required')),
+        referenceNo: yup.string().optional(),
+        evidenceId: yup.string().when('type', {
+          is: (type: string) => type === 'evidence',
+          then: () => yup.string().required(t('Parent evidence/category is required when creating evidence')),
+          otherwise: () => yup.string().optional()
+        }),
+        type: yup.string().required(t('Please select whether this is an evidence or category'))
+      }),
+    [t]
+  )
 
   const formik = useFormik({
     initialValues: {
@@ -119,9 +123,9 @@ const AddReviewModal: React.FC<Props> = ({ open, toggle, onSuccess }) => {
         }
 
         // Call the API to add evidence category
-        const success = await addEvidenceCategory(requestData)
+        const result = await addEvidenceCategory(requestData)
 
-        if (success) {
+        if (result.success) {
           // Show success message first
           showSuccessMessage(t('Review added successfully'))
 
@@ -137,7 +141,8 @@ const AddReviewModal: React.FC<Props> = ({ open, toggle, onSuccess }) => {
           toggle()
           formik.resetForm()
         } else {
-          showErrorMessage(t('Failed to add review'))
+          // Show specific error message from backend
+          showErrorMessage(result.errorMessage || t('Failed to add review'))
         }
       } catch (error) {
         console.error('Error creating review:', error)
@@ -154,9 +159,8 @@ const AddReviewModal: React.FC<Props> = ({ open, toggle, onSuccess }) => {
   }
 
   const renderEvidenceOption = (option: IEvidenceOption) => {
-    const title = i18n.language === 'ar' 
-      ? (option.titleAr || option.titleEn || '')
-      : (option.titleEn || option.titleAr || '')
+    const title =
+      i18n.language === 'ar' ? option.titleAr || option.titleEn || '' : option.titleEn || option.titleAr || ''
     const displayText = title.length > 100 ? `${title.substring(0, 100)}...` : title
 
     return (
@@ -365,9 +369,9 @@ const AddReviewModal: React.FC<Props> = ({ open, toggle, onSuccess }) => {
                           }}
                         >
                           {option.refNo ? `${option.refNo}. ` : ''}
-                          {i18n.language === 'ar' 
-                            ? (option.titleAr || option.titleEn || '')
-                            : (option.titleEn || option.titleAr || '')}
+                          {i18n.language === 'ar'
+                            ? option.titleAr || option.titleEn || ''
+                            : option.titleEn || option.titleAr || ''}
                         </Typography>
                       </MenuItem>
                     )
