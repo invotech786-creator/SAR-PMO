@@ -175,6 +175,7 @@ export interface ITimetableHistory {
     nameAr: string
     nameEn: string
   }
+  fileType?: string
 }
 
 export interface ITimetableUpload {

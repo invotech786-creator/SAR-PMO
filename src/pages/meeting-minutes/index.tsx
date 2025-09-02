@@ -138,7 +138,9 @@ const RowOptions = ({ id, onEdit, onView, onDelete, onHistory, canEdit, canDelet
 const getStatusTabs = (t: any) => [
   { key: 'all', label: t('All') },
   { key: 'confirmed', label: t('Confirmed') },
-  { key: 'not_confirmed', label: t('Not Confirmed') }
+  { key: 'not_confirmed', label: t('Not Confirmed') },
+  { key: 'tentative', label: t('Tentative') },
+  { key: 'declined', label: t('Declined') }
 ]
 
 const Meetings = () => {
@@ -198,16 +200,14 @@ const Meetings = () => {
           const statusCounts = {
             all: allMeetings.length,
             confirmed: 0,
-            not_confirmed: 0
+            not_confirmed: 0,
+            tentative: 0,
+            declined: 0
           }
 
           allMeetings.forEach((meeting: any) => {
             const calculatedStatus = calculateMeetingStatus(meeting.participants || [])
-            if (calculatedStatus === 'confirmed') {
-              statusCounts.confirmed++
-            } else {
-              statusCounts.not_confirmed++
-            }
+            statusCounts[calculatedStatus as keyof typeof statusCounts]++
           })
 
           setStatusCounts(statusCounts)
@@ -729,7 +729,7 @@ const Meetings = () => {
             onPageSizeChange={newPageSize => setPageSize(newPageSize)}
             getRowId={row => row._id}
             loading={loading}
-            localeText={{ 
+            localeText={{
               noRowsLabel: t('No Records Found'),
               columnMenuUnsort: t('columnMenuUnsort'),
               columnMenuSortAsc: t('columnMenuSortAsc'),

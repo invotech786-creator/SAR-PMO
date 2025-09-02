@@ -59,14 +59,14 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
   }
 
   const locale = getCurrentLocale()
-  const { updateUserData, user: currentUser } = useAuthStore()
+  const { updateUserData, user: currentUser, refreshPermissions } = useAuthStore()
   const { roles, getRoles } = useRoleStore()
   const { jobTitles, getJobTitles } = useJobTitleStore()
   const { companies, getCompanies } = useCompanyStore()
 
   // Check if current user is admin/super admin who can edit job title and company
-  const canEditJobTitleAndCompany = currentUser?.has_full_permission || 
-                                    currentUser?.role?.has_full_permission || 
+  const canEditJobTitleAndCompany = currentUser?.has_full_permission ||
+                                    currentUser?.role?.has_full_permission ||
                                     currentUser?.role?.isSuperAdmin
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState<UpdateProfileData>({
@@ -104,9 +104,9 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
         nameEn: user.nameEn || '',
         email: user.email || '',
         phone: user.phone || '',
-        roleId: typeof user.roleId === 'string' ? user.roleId : user.roleId?._id || '',
-        jobTitleId: typeof user.jobTitleId === 'string' ? user.jobTitleId : user.jobTitleId?._id || '',
-        companyId: typeof user.companyId === 'string' ? user.companyId : user.companyId?._id || '',
+        roleId: typeof user.roleId === 'string' ? user.roleId : (user.roleId as any)?._id || '',
+        jobTitleId: typeof user.jobTitleId === 'string' ? user.jobTitleId : (user.jobTitleId as any)?._id || '',
+        companyId: typeof user.companyId === 'string' ? user.companyId : (user.companyId as any)?._id || '',
         username: user.username || '',
         password: ''
       })
@@ -151,13 +151,13 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
       formDataToSend.append('email', formData.email)
       formDataToSend.append('phone', formData.phone)
       // formDataToSend.append('roleId', formData.roleId)
-      
+
       // Only send job title and company if user has permission to edit them
       if (canEditJobTitleAndCompany) {
         formDataToSend.append('jobTitleId', formData.jobTitleId)
         formDataToSend.append('companyId', formData.companyId)
       }
-      
+
       formDataToSend.append('username', formData.username)
 
       if (formData.password) {
@@ -185,8 +185,8 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
 
       const updatedUser = (response.data as any)?.data
 
-      // Update the user data in the store
-      updateUserData(updatedUser)
+      // Refresh permissions
+      await refreshPermissions()
 
       showSuccessMessage(t('Profile updated successfully!'))
       onClose()
@@ -301,7 +301,7 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
               label={t('Phone')}
               value={formData.phone}
               onChange={e => handleInputChange('phone', e.target.value)}
-          
+
             />
           </Grid>
 

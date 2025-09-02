@@ -133,7 +133,12 @@ const TimetableHistory = ({ open, onClose }: TimetableHistoryProps) => {
                               {getFileName(item.importedFrom)}
                             </Typography>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Chip label='MPP' size='small' color='primary' variant='outlined' />
+                              <Chip
+                                label={item.fileType || 'MPP'}
+                                size='small'
+                                color='primary'
+                                variant='outlined'
+                              />
                             </Box>
                           </Box>
                         </Box>

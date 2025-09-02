@@ -100,7 +100,14 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
     }),
     date: yup.string().required(t('This field is required')),
     startTime: yup.string().required(t('This field is required')),
-    endTime: yup.string().required(t('This field is required')),
+    endTime: yup
+      .string()
+      .required(t('This field is required'))
+      .test('is-after-start', t('End time must be after start time'), function(value) {
+        const { startTime } = this.parent
+        if (!value || !startTime) return true
+        return value > startTime
+      }),
     organizerId: yup.string().required(t('This field is required')),
     locationId: yup.string().required(t('This field is required'))
   })
@@ -134,7 +141,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
       participants:
         meeting?.participants?.map(p => ({
           user: typeof p.user === 'string' ? p.user : p.user?._id || '',
-          status: p.status
+          status: p.status || 'tentative' // Ensure status has a default value
         })) || []
     }),
     [meeting]
@@ -148,9 +155,9 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
       const inactiveParticipants = values.participants
         .map(p => (users || []).find(user => user._id === p.user))
         .filter(user => user && user.isActive === false)
-      
+
       if (inactiveParticipants.length > 0) {
-        const inactiveNames = inactiveParticipants.map(user => 
+        const inactiveNames = inactiveParticipants.map(user =>
           i18n.language === 'ar' ? (user?.nameAr || user?.nameEn) : (user?.nameEn || user?.nameAr)
         ).join(', ')
         setSubmitError(`${t('Cannot add inactive users as participants')}: ${inactiveNames}`)
@@ -162,7 +169,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
         ...values,
         participants: values.participants.map(p => ({
           user: p.user,
-          status: p.status
+          status: p.status || 'tentative' // Ensure status always has a value
         })),
         previousProcesses: values.previousProcesses.filter(
           pp => pp.previousProcesses?.trim() && pp.deliver_date && pp.company
@@ -281,7 +288,9 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
   }
 
   const addParticipant = () => {
-    setFieldValue('participants', [...values.participants, { user: '', status: 'tentative' }])
+    const newParticipant = { user: '', status: 'tentative' }
+    const newParticipants = [...values.participants, newParticipant]
+    setFieldValue('participants', newParticipants)
   }
 
   const removeParticipant = (index: number) => {
@@ -452,6 +461,11 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                   onBlur={handleBlur}
                   disabled={mode === 'View'}
                   InputLabelProps={{ shrink: true }}
+                  {...(mode === 'Add' && {
+                    inputProps: {
+                      min: new Date().toISOString().split('T')[0]
+                    }
+                  })}
                   sx={{
                     '& .MuiInputAdornment-root': {
                       color: 'text.primary'
@@ -475,7 +489,13 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                   name='startTime'
                   type='time'
                   value={values.startTime}
-                  onChange={handleChange}
+                  onChange={e => {
+                    handleChange(e)
+                    // Validate end time when start time changes
+                    if (values.endTime && e.target.value >= values.endTime) {
+                      setFieldValue('endTime', '')
+                    }
+                  }}
                   onBlur={handleBlur}
                   disabled={mode === 'View'}
                   InputLabelProps={{ shrink: true }}
@@ -502,10 +522,18 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                   name='endTime'
                   type='time'
                   value={values.endTime}
-                  onChange={handleChange}
+                  onChange={e => {
+                    // Only allow end time if it's after start time
+                    if (!values.startTime || e.target.value > values.startTime) {
+                      handleChange(e)
+                    }
+                  }}
                   onBlur={handleBlur}
                   disabled={mode === 'View'}
                   InputLabelProps={{ shrink: true }}
+                  inputProps={{
+                    min: values.startTime || undefined // Set minimum time based on start time
+                  }}
                   sx={{
                     '& .MuiInputAdornment-root': {
                       color: 'text.primary'
@@ -532,7 +560,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                   disabled={mode === 'View'}
                   label={t('Meeting Organizer')}
                 >
-                  {(companies || []).map(company => (
+                  {(companies || []).filter(company => company.isActive === true).map(company => (
                     <MenuItem key={company._id} value={company._id}>
                       {company.nameEn} - {company.nameAr}
                     </MenuItem>
@@ -683,21 +711,22 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                               onChange={e => {
                                 const selectedUserId = e.target.value
                                 const selectedUser = (users || []).find(user => user._id === selectedUserId)
-                                
+
                                 // Check if selected user is inactive
                                 if (selectedUser && selectedUser.isActive === false) {
                                   const userName = i18n.language === 'ar' ? (selectedUser.nameAr || selectedUser.nameEn) : (selectedUser.nameEn || selectedUser.nameAr)
                                   setSubmitError(`${t('Cannot select inactive user')}: ${userName}`)
                                   return
                                 }
-                                
+
                                 // Clear any previous error
                                 setSubmitError('')
-                                
+
                                 const newParticipants = [...values.participants]
                                 newParticipants[index] = {
                                   ...newParticipants[index],
-                                  user: selectedUserId
+                                  user: selectedUserId,
+                                  status: newParticipants[index].status || 'tentative' // Ensure status is preserved or set to default
                                 }
                                 setFieldValue('participants', newParticipants)
                               }}
@@ -743,7 +772,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                               value={participant.status || 'tentative'}
                               onChange={e => {
                                 const newParticipants = [...values.participants]
-                                newParticipants[index].status = e.target.value
+                                newParticipants[index] = { ...newParticipants[index], status: e.target.value }
                                 setFieldValue('participants', newParticipants)
                                 setFieldTouched('participants', true)
                                 setParticipantsChanged(true)
@@ -866,7 +895,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                             value={
                               typeof previousProcess.company === 'string'
                                 ? previousProcess.company
-                                : previousProcess.company?._id || ''
+                                : (previousProcess.company as any)?._id || ''
                             }
                             onChange={e => {
                               const newPreviousProcesses = [...values.previousProcesses]
@@ -999,7 +1028,7 @@ const MeetingModal: FC<Props> = ({ open, toggle, meeting, mode }) => {
                         <TableCell>
                           <Select
                             fullWidth
-                            value={typeof process.company === 'string' ? process.company : process.company?._id || ''}
+                            value={typeof process.company === 'string' ? process.company : (process.company as any)?._id || ''}
                             onChange={e => {
                               const newProcesses = [...values.processes]
                               newProcesses[index].company = e.target.value
