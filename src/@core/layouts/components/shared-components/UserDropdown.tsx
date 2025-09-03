@@ -141,12 +141,19 @@ const UserDropdown = (props: Props) => {
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => handleDropdownClose()}
-        sx={{ '& .MuiMenu-paper': { width: 230, mt: 4.5 } }}
+        sx={{
+          '& .MuiMenu-paper': {
+            minWidth: 230,
+            maxWidth: 350,
+            width: 'auto',
+            mt: 4.5
+          }
+        }}
         anchorOrigin={{ vertical: 'bottom', horizontal: direction === 'ltr' ? 'right' : 'left' }}
         transformOrigin={{ vertical: 'top', horizontal: direction === 'ltr' ? 'right' : 'left' }}
       >
         <Box sx={{ py: 1.75, px: 6 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
             <Avatar
               alt={userDisplayName}
               src={user?.profilePic}
@@ -156,14 +163,43 @@ const UserDropdown = (props: Props) => {
                 backgroundColor: 'primary.main',
                 color: 'white',
                 fontSize: '1rem',
-                fontWeight: 600
+                fontWeight: 600,
+                flexShrink: 0
               }}
             >
               {!user?.profilePic && userInitials}
             </Avatar>
-            <Box sx={{ display: 'flex', ml: 2.5, alignItems: 'flex-start', flexDirection: 'column'}}>
-              <Typography sx={{ fontWeight: 500, fontSize: '0.875rem'}} noWrap>{userDisplayName}</Typography>
-              <Typography variant='body2' sx={{ fontSize: '0.75rem'}} noWrap>{user?.email || 'user@example.com'}</Typography>
+            <Box sx={{
+              display: 'flex',
+              ml: 2.5,
+              alignItems: 'flex-start',
+              flexDirection: 'column',
+              minWidth: 0,
+              flex: 1
+            }}>
+              <Typography
+                sx={{
+                  fontWeight: 500,
+                  fontSize: '0.875rem',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.2,
+                  maxWidth: '100%'
+                }}
+              >
+                {userDisplayName}
+              </Typography>
+              <Typography
+                variant='body2'
+                sx={{
+                  fontSize: '0.75rem',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.2,
+                  maxWidth: '100%',
+                  opacity: 0.7
+                }}
+              >
+                {user?.email || 'user@example.com'}
+              </Typography>
             </Box>
           </Box>
         </Box>

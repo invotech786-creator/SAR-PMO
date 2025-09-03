@@ -63,6 +63,19 @@ const OtherResponseDetailsModal: React.FC<Props> = ({ open, onClose, evidence, o
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
+      // Define allowed file types
+      const allowedTypes = ['.jpg', '.jpeg', '.png', '.pdf', '.zip', '.rar', '.xls', '.xlsx', '.csv']
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase()
+
+      if (!allowedTypes.includes(fileExtension)) {
+        showErrorMessage(
+          t('Invalid file type. Only JPG, PNG, PDF, ZIP, RAR, XLS, XLSX, and CSV files are allowed.')
+        )
+        // Reset the input
+        event.target.value = ''
+        return
+      }
+
       setSelectedFile(file)
     }
   }
@@ -231,9 +244,9 @@ const OtherResponseDetailsModal: React.FC<Props> = ({ open, onClose, evidence, o
                   }
                 }}
               />
-              <ErrorMessage 
-                error={detailsAr.trim() !== '' && detailsAr.length < 3 ? t('Arabic response details must be at least 3 characters') : detailsAr.length > 500 ? t('Arabic response details cannot exceed 500 characters') : ''} 
-                touched={detailsAr.trim() !== ''} 
+              <ErrorMessage
+                error={detailsAr.trim() !== '' && detailsAr.length < 3 ? t('Arabic response details must be at least 3 characters') : detailsAr.length > 500 ? t('Arabic response details cannot exceed 500 characters') : ''}
+                touched={detailsAr.trim() !== ''}
               />
             </Box>
 
@@ -258,9 +271,9 @@ const OtherResponseDetailsModal: React.FC<Props> = ({ open, onClose, evidence, o
                   }
                 }}
               />
-              <ErrorMessage 
-                error={detailsEn.trim() !== '' && detailsEn.length < 3 ? t('English response details must be at least 3 characters') : detailsEn.length > 500 ? t('English response details cannot exceed 500 characters') : ''} 
-                touched={detailsEn.trim() !== ''} 
+              <ErrorMessage
+                error={detailsEn.trim() !== '' && detailsEn.length < 3 ? t('English response details must be at least 3 characters') : detailsEn.length > 500 ? t('English response details cannot exceed 500 characters') : ''}
+                touched={detailsEn.trim() !== ''}
               />
             </Box>
           </Box>
@@ -328,8 +341,7 @@ const OtherResponseDetailsModal: React.FC<Props> = ({ open, onClose, evidence, o
                 id='file-upload-response'
                 style={{ display: 'none' }}
                 onChange={handleFileChange}
-                accept='.zip,.rar,.pdf,.doc,.docx,.xls,.xlsx'
-                multiple
+                accept='.jpg,.jpeg,.png,.pdf,.zip,.rar,.xls,.xlsx,.csv'
                 disabled={saving}
               />
               <label htmlFor='file-upload-response'>

@@ -130,6 +130,11 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
     }
   }
 
+  const handleRemoveImage = () => {
+    setSelectedFile(null)
+    setPreviewUrl('')
+  }
+
   const handleSubmit = async () => {
     if (!formData.nameAr || !formData.nameEn || !formData.email || !formData.username) {
       showErrorMessage(t('Please fill in all required fields'))
@@ -166,6 +171,9 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
 
       if (selectedFile) {
         formDataToSend.append('profilePic', selectedFile)
+      } else if (!previewUrl) {
+        // If no selectedFile and no previewUrl, user wants to remove the profile picture
+        formDataToSend.append('profilePic', '')
       }
 
       // Get token from localStorage
@@ -174,7 +182,7 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
         token = JSON.parse(token).state.token
       }
 
-      const response = await Network.putFormData(`users/${userId}`, formDataToSend, {
+      const response = await Network.putFormData(`/users/update/my-profile`, formDataToSend, {
         Authorization: `Bearer ${token}`
       })
 
@@ -247,6 +255,26 @@ const ProfileUpdateModal: React.FC<ProfileUpdateModalProps> = ({ open, onClose, 
                   <Icon icon='tabler:camera' />
                 </IconButton>
               </label>
+              {/* Remove Image Button - only show when there's an existing image */}
+              {previewUrl && (
+                <IconButton
+                  onClick={handleRemoveImage}
+                  title={t('Remove profile picture')}
+                  sx={{
+                    position: 'absolute',
+                    top: 0,
+                    [isRTL ? 'left' : 'right']: 0,
+                    backgroundColor: 'error.main',
+                    color: 'white',
+                    '&:hover': {
+                      backgroundColor: 'error.dark'
+                    }
+                  }}
+                  size='small'
+                >
+                  <Icon icon='tabler:trash' />
+                </IconButton>
+              )}
             </Box>
           </Grid>
 

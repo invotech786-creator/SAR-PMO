@@ -280,6 +280,7 @@
   "Upload File": "ارفع الملف",
   "JPG, PNG, PDF, ZIP, RAR, XLS, XLSX, CSV": "JPG, PNG, PDF, ZIP, RAR, XLS, XLSX, CSV",
   "Maximum file size: 20MB": "الحد الأقصى لحجم الملف: 20 ميجا بايت",
+  "Invalid file type. Only JPG, PNG, PDF, ZIP, RAR, XLS, XLSX, and CSV files are allowed.": "نوع الملف غير صالح. فقط ملفات JPG، PNG، PDF، ZIP، RAR، XLS، XLSX، و CSV مسموحة.",
   "Under Request": "تحت الطلب",
   "Approval": "معتمد",
   "Approved and Pending Disbursement": "معتمد وقيد الصرف",

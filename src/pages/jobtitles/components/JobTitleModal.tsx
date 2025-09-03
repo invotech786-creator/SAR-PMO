@@ -9,7 +9,11 @@ import {
   Grid,
   DialogActions,
   Backdrop,
-  IconButton
+  IconButton,
+  Typography,
+  Select,
+  MenuItem,
+  InputLabel
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import FallbackSpinner from 'src/@core/components/spinner'
@@ -42,6 +46,7 @@ interface Props {
 interface FormValues {
   nameAr: string
   nameEn: string
+  isActive: boolean
 }
 
 const JobTitleModal: FC<Props> = ({ open, toggle, jobTitle, mode, onSuccess }) => {
@@ -64,7 +69,8 @@ const JobTitleModal: FC<Props> = ({ open, toggle, jobTitle, mode, onSuccess }) =
 
   const initialValues: FormValues = {
     nameAr: jobTitle?.nameAr || '',
-    nameEn: jobTitle?.nameEn || ''
+    nameEn: jobTitle?.nameEn || '',
+    isActive: jobTitle?.isActive !== undefined ? jobTitle.isActive : false
   }
 
   // Check if form has changes compared to original job title data
@@ -74,7 +80,8 @@ const JobTitleModal: FC<Props> = ({ open, toggle, jobTitle, mode, onSuccess }) =
 
       const originalData = {
         nameAr: jobTitle?.nameAr || '',
-        nameEn: jobTitle?.nameEn || ''
+        nameEn: jobTitle?.nameEn || '',
+        isActive: jobTitle?.isActive !== undefined ? jobTitle.isActive : false
       }
 
       return Object.keys(originalData).some(
@@ -178,6 +185,20 @@ const JobTitleModal: FC<Props> = ({ open, toggle, jobTitle, mode, onSuccess }) =
                   sx={{ direction: isRTL ? 'rtl' : 'ltr' }}
                 />
                 <ErrorMessage error={errors.nameEn} touched={touched.nameEn} />
+              </FormControl>
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>{t('Status')}</InputLabel>
+                <Select
+                  value={values.isActive ? 'true' : 'false'}
+                  label={t('Status')}
+                  onChange={e => handleChange({ target: { name: 'isActive', value: e.target.value === 'true' } })}
+                  disabled={mode === 'View'}
+                >
+                  <MenuItem value="false">{t('Inactive')}</MenuItem>
+                  <MenuItem value="true">{t('Active')}</MenuItem>
+                </Select>
               </FormControl>
             </Grid>
           </Grid>

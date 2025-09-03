@@ -113,6 +113,19 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
+      // Define allowed file types
+      const allowedTypes = ['.jpg', '.jpeg', '.png', '.pdf', '.zip', '.rar', '.xls', '.xlsx', '.csv']
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase()
+
+      if (!allowedTypes.includes(fileExtension)) {
+        showErrorMessage(
+          t('Invalid file type. Only JPG, PNG, PDF, ZIP, RAR, XLS, XLSX, and CSV files are allowed.')
+        )
+        // Reset the input
+        event.target.value = ''
+        return
+      }
+
       setSelectedFile(file)
     }
   }
@@ -302,9 +315,9 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
                   }
                 }}
               />
-              <ErrorMessage 
-                error={commentsAr.trim() !== '' && commentsAr.length < 3 ? t('Arabic comments must be between 3-500 characters') : commentsAr.length > 500 ? t('Arabic comments must be between 3-500 characters') : ''} 
-                touched={commentsAr.trim() !== ''} 
+              <ErrorMessage
+                error={commentsAr.trim() !== '' && commentsAr.length < 3 ? t('Arabic comments must be between 3-500 characters') : commentsAr.length > 500 ? t('Arabic comments must be between 3-500 characters') : ''}
+                touched={commentsAr.trim() !== ''}
               />
             </Box>
 
@@ -328,9 +341,9 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
                   }
                 }}
               />
-              <ErrorMessage 
-                error={commentsEn.trim() !== '' && commentsEn.length < 3 ? t('English comments must be between 3-500 characters') : commentsEn.length > 500 ? t('English comments must be between 3-500 characters') : ''} 
-                touched={commentsEn.trim() !== ''} 
+              <ErrorMessage
+                error={commentsEn.trim() !== '' && commentsEn.length < 3 ? t('English comments must be between 3-500 characters') : commentsEn.length > 500 ? t('English comments must be between 3-500 characters') : ''}
+                touched={commentsEn.trim() !== ''}
               />
             </Box>
           </Box>
@@ -418,9 +431,9 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
                           placeholder={t('Enter Arabic comment')}
                           helperText={`${row.commentAr.length}/500`}
                         />
-                        <ErrorMessage 
-                          error={row.commentAr.trim() !== '' && row.commentAr.length < 3 ? t('All Arabic comment fields must be between 3-500 characters') : row.commentAr.length > 500 ? t('All Arabic comment fields must be between 3-500 characters') : ''} 
-                          touched={row.commentAr.trim() !== ''} 
+                        <ErrorMessage
+                          error={row.commentAr.trim() !== '' && row.commentAr.length < 3 ? t('All Arabic comment fields must be between 3-500 characters') : row.commentAr.length > 500 ? t('All Arabic comment fields must be between 3-500 characters') : ''}
+                          touched={row.commentAr.trim() !== ''}
                         />
                       </TableCell>
                       <TableCell>
@@ -434,9 +447,9 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
                           placeholder={t('Enter comment in English')}
                           helperText={`${row.commentEn.length}/500`}
                         />
-                        <ErrorMessage 
-                          error={row.commentEn.trim() !== '' && row.commentEn.length < 3 ? t('All English comment fields must be between 3-500 characters') : row.commentEn.length > 500 ? t('All English comment fields must be between 3-500 characters') : ''} 
-                          touched={row.commentEn.trim() !== ''} 
+                        <ErrorMessage
+                          error={row.commentEn.trim() !== '' && row.commentEn.length < 3 ? t('All English comment fields must be between 3-500 characters') : row.commentEn.length > 500 ? t('All English comment fields must be between 3-500 characters') : ''}
+                          touched={row.commentEn.trim() !== ''}
                         />
                       </TableCell>
                       <TableCell>
@@ -517,8 +530,7 @@ const EvidenceDetailsFormModal: React.FC<Props> = ({ open, onClose, evidence, ev
                 id='file-upload'
                 style={{ display: 'none' }}
                 onChange={handleFileChange}
-                accept='.zip,.rar,.pdf,.doc,.docx,.xls,.xlsx'
-                multiple
+                accept='.jpg,.jpeg,.png,.pdf,.zip,.rar,.xls,.xlsx,.csv'
               />
               <label htmlFor='file-upload'>
                 <Box sx={{ cursor: 'pointer' }}>

@@ -9,7 +9,11 @@ import {
   Grid,
   DialogActions,
   Backdrop,
-  IconButton
+  IconButton,
+  Typography,
+  Select,
+  MenuItem,
+  InputLabel
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import FallbackSpinner from 'src/@core/components/spinner'
@@ -66,7 +70,8 @@ const CompanyModal: FC<Props> = ({ open, toggle, company, mode }) => {
     email: company?.email || '',
     phone: company?.phone || '',
     address: company?.address || '',
-    address_ar: company?.address_ar || ''
+    address_ar: company?.address_ar || '',
+    isActive: company?.isActive !== undefined ? company.isActive : false
   }
 
   // Check if form has changes compared to original company data
@@ -80,7 +85,8 @@ const CompanyModal: FC<Props> = ({ open, toggle, company, mode }) => {
         email: company?.email || '',
         phone: company?.phone || '',
         address: company?.address || '',
-        address_ar: company?.address_ar || ''
+        address_ar: company?.address_ar || '',
+        isActive: company?.isActive !== undefined ? company.isActive : false
       }
 
       return Object.keys(originalData).some(
@@ -222,6 +228,20 @@ const CompanyModal: FC<Props> = ({ open, toggle, company, mode }) => {
                 </FormControl>
               </Grid>
             ))}
+            <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>{t('Status')}</InputLabel>
+                <Select
+                  value={values.isActive ? 'true' : 'false'}
+                  label={t('Status')}
+                  onChange={e => handleChange({ target: { name: 'isActive', value: e.target.value === 'true' } })}
+                  disabled={mode === 'View'}
+                >
+                  <MenuItem value="false">{t('Inactive')}</MenuItem>
+                  <MenuItem value="true">{t('Active')}</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
           </Grid>
         </DialogContent>
 
